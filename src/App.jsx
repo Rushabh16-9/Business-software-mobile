@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PlusCircle, Trash2, Send, Save, ReceiptText, LogOut, Mail } from 'lucide-react';
+import { PlusCircle, Trash2, Send, Save, ReceiptText, LogOut, Mail, Printer } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from 'firebase/auth';
 import { db, auth } from './firebase';
@@ -142,6 +142,14 @@ function App() {
     window.open(waLink, '_blank');
   };
 
+  const handlePrint = () => {
+    if (!customerName || items.length === 0 || !items[0].typeId) {
+      alert("Please fill in customer and item details before printing.");
+      return;
+    }
+    window.print();
+  };
+
   if (authLoading && !user) {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50">Loading...</div>;
   }
@@ -254,13 +262,73 @@ function App() {
         </div>
       </main>
 
+      {/* Hidden printable bill - visible only when printing via @media print CSS */}
+      <div id="print-bill">
+        <div style={{maxWidth: '600px', margin: '0 auto', fontFamily: 'Arial, sans-serif', color: '#000'}}>
+          {/* Header */}
+          <div style={{textAlign: 'center', borderBottom: '3px double #000', paddingBottom: '12px', marginBottom: '16px'}}>
+            <h1 style={{fontSize: '24px', fontWeight: 'bold', margin: 0}}>🥥 Coconut Wholesale</h1>
+            <p style={{fontSize: '13px', margin: '4px 0 0'}}>Wholesale Dealer in Fresh Coconuts</p>
+            <p style={{fontSize: '12px', margin: '2px 0 0', color: '#555'}}>Date: {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+          </div>
+
+          {/* Bill To */}
+          <div style={{marginBottom: '16px'}}>
+            <p style={{fontWeight: 'bold', fontSize: '13px', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px'}}>Bill To:</p>
+            <p style={{fontSize: '15px', fontWeight: 'bold', margin: '0'}}>{customerName}</p>
+            <p style={{fontSize: '13px', color: '#444', margin: '2px 0 0'}}>{mobileNumber && `📞 ${mobileNumber}`}</p>
+          </div>
+
+          {/* Items Table */}
+          <table style={{width: '100%', borderCollapse: 'collapse', marginBottom: '16px', fontSize: '13px'}}>
+            <thead>
+              <tr style={{backgroundColor: '#f3f4f6'}}>
+                <th style={{border: '1px solid #ccc', padding: '8px', textAlign: 'left'}}>Item Description</th>
+                <th style={{border: '1px solid #ccc', padding: '8px', textAlign: 'center'}}>Qty</th>
+                <th style={{border: '1px solid #ccc', padding: '8px', textAlign: 'right'}}>Rate (₹)</th>
+                <th style={{border: '1px solid #ccc', padding: '8px', textAlign: 'right'}}>Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.filter(i => i.typeId).map((item, idx) => {
+                const name = COCONUT_TYPES.find(t => t.id === item.typeId)?.name || 'Unknown';
+                const subtotal = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
+                return (
+                  <tr key={idx} style={{backgroundColor: idx % 2 === 0 ? '#fff' : '#fafafa'}}>
+                    <td style={{border: '1px solid #ccc', padding: '8px'}}>{name}</td>
+                    <td style={{border: '1px solid #ccc', padding: '8px', textAlign: 'center'}}>{item.quantity}</td>
+                    <td style={{border: '1px solid #ccc', padding: '8px', textAlign: 'right'}}>₹{item.price}</td>
+                    <td style={{border: '1px solid #ccc', padding: '8px', textAlign: 'right'}}>₹{subtotal.toFixed(2)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr style={{backgroundColor: '#e5f7f5'}}>
+                <td colSpan="3" style={{border: '1px solid #ccc', padding: '8px', fontWeight: 'bold', textAlign: 'right'}}>GRAND TOTAL</td>
+                <td style={{border: '1px solid #ccc', padding: '8px', fontWeight: 'bold', textAlign: 'right', fontSize: '15px'}}>₹{calculateTotal().toFixed(2)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          {/* Footer */}
+          <div style={{borderTop: '1px dashed #999', paddingTop: '12px', marginTop: '8px', textAlign: 'center', fontSize: '12px', color: '#666'}}>
+            <p style={{margin: 0}}>✅ Payment Status: <strong style={{color: '#dc2626'}}>Pending</strong></p>
+            <p style={{margin: '6px 0 0'}}>Thank you for your business! 🙏</p>
+          </div>
+        </div>
+      </div>
+
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200 z-20">
-        <div className="max-w-md mx-auto flex gap-3">
-          <button onClick={handleSaveBill} disabled={isSaving} className="flex-1 min-h-[56px] bg-gray-800 text-white font-semibold rounded-xl flex items-center justify-center">
-            <Save className="mr-2 h-5 w-5" /> {isSaving ? 'Saving...' : 'Save Bill'}
+        <div className="max-w-md mx-auto flex gap-2">
+          <button onClick={handleSaveBill} disabled={isSaving} className="flex-1 min-h-[52px] bg-gray-800 text-white font-semibold rounded-xl flex items-center justify-center text-sm">
+            <Save className="mr-1.5 h-4 w-4" /> {isSaving ? 'Saving...' : 'Save'}
           </button>
-          <button onClick={handleWhatsApp} className="flex-1 min-h-[56px] bg-green-500 text-white font-semibold rounded-xl flex items-center justify-center">
-            <Send className="mr-2 h-5 w-5" /> WhatsApp
+          <button onClick={handleWhatsApp} className="flex-1 min-h-[52px] bg-green-500 text-white font-semibold rounded-xl flex items-center justify-center text-sm">
+            <Send className="mr-1.5 h-4 w-4" /> WhatsApp
+          </button>
+          <button onClick={handlePrint} className="flex-1 min-h-[52px] bg-blue-600 text-white font-semibold rounded-xl flex items-center justify-center text-sm">
+            <Printer className="mr-1.5 h-4 w-4" /> Print
           </button>
         </div>
       </div>

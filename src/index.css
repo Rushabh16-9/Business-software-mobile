@@ -10,3 +10,29 @@
     @apply bg-gray-50 text-gray-900;
   }
 }
+
+/* ========================
+   PRINT STYLES
+   ======================== */
+@media print {
+  /* Hide everything on the page first */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Then reveal only the print bill area */
+  #print-bill, #print-bill * {
+    visibility: visible;
+  }
+
+  #print-bill {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px;
+    font-family: 'Arial', sans-serif;
+    color: #000;
+  }
+}
+
